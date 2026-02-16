@@ -1,5 +1,4 @@
 # Environment Variables
-.env
 
 # Build Artifacts
 rizon-server
@@ -9,3 +8,5 @@ rizon.db
 
 # OS Files
 .DS_Store
+config.bat
+node_modules

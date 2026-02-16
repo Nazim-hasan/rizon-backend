@@ -42,9 +42,19 @@ func main() {
 
 	emailSender := email.NewSMTPSender(smtpHost, smtpPort, smtpUser, smtpPass, smtpFrom)
 
+	// Initialize Slack Client
+	slackWebhookURL := os.Getenv("SLACK_WEBHOOK_URL")
+	var slackClient slack.Client
+	if slackWebhookURL != "" {
+		slackClient = slack.NewWebhookClient(slackWebhookURL)
+		log.Println("Slack integration enabled")
+	} else {
+		slackClient = slack.NewMockClient()
+		log.Println("Slack integration disabled (mock mode)")
+	}
+
 	// Initialize Services
 	authService := auth.NewService(db, emailSender)
-	slackClient := slack.NewMockClient()
 	feedbackService := feedback.NewService(db, slackClient)
 
 	// Initialize Handlers
