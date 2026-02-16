@@ -5,14 +5,22 @@ import (
 	"net/http"
 	"os"
 
+	"github.com/joho/godotenv"
+
 	"rizon-backend/internal/auth"
 	"rizon-backend/internal/database"
+	"rizon-backend/internal/email"
 	"rizon-backend/internal/feedback"
 	"rizon-backend/internal/server"
 	"rizon-backend/internal/slack"
 )
 
 func main() {
+	// Load .env file
+	if err := godotenv.Load(); err != nil {
+		log.Println("No .env file found, relying on environment variables")
+	}
+
 	// Initialize Database
 	db, err := database.Initialize("./rizon.db")
 	if err != nil {
@@ -21,8 +29,21 @@ func main() {
 	defer db.Close()
 	log.Println("Database initialized successfully")
 
+	// Initialize Email Service
+	smtpHost := os.Getenv("SMTP_HOST")
+	smtpPort := os.Getenv("SMTP_PORT")
+	smtpUser := os.Getenv("SMTP_USER")
+	smtpPass := os.Getenv("SMTP_PASS")
+	smtpFrom := os.Getenv("SMTP_FROM")
+
+	if smtpHost == "" || smtpPort == "" || smtpUser == "" || smtpPass == "" || smtpFrom == "" {
+		log.Println("Warning: SMTP configuration is missing. Email sending will fail.")
+	}
+
+	emailSender := email.NewSMTPSender(smtpHost, smtpPort, smtpUser, smtpPass, smtpFrom)
+
 	// Initialize Services
-	authService := auth.NewService(db)
+	authService := auth.NewService(db, emailSender)
 	slackClient := slack.NewMockClient()
 	feedbackService := feedback.NewService(db, slackClient)
 

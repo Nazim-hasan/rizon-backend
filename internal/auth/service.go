@@ -11,6 +11,8 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
+
+	"rizon-backend/internal/email"
 )
 
 var (
@@ -18,11 +20,15 @@ var (
 )
 
 type Service struct {
-	db *sql.DB
+	db          *sql.DB
+	emailSender email.EmailSender
 }
 
-func NewService(db *sql.DB) *Service {
-	return &Service{db: db}
+func NewService(db *sql.DB, emailSender email.EmailSender) *Service {
+	return &Service{
+		db:          db,
+		emailSender: emailSender,
+	}
 }
 
 // RequestLoginLink generates a token for the given email and "sends" it.
@@ -53,9 +59,17 @@ func (s *Service) RequestLoginLink(email string) error {
 		return err
 	}
 
-	// Mock Send Email
-	link := fmt.Sprintf("http://localhost:8080/auth/verify?token=%s", token)
-	log.Printf("MOCK EMAIL TO %s: Login Link: %s", email, link)
+	// Send Email
+	// We send an HTTP link to our backend, which then redirects to the custom scheme rizon://
+	// This ensures the link is clickable in all email clients.
+	// TODO: Make base URL configurable via env var
+	link := fmt.Sprintf("http://localhost:8080/auth/email-login?token=%s", token)
+	if err := s.emailSender.SendLoginLink(email, link); err != nil {
+		log.Printf("Failed to send login email to %s: %v", email, err)
+		// For now, we log the error but don't fail the request to avoid leaking user existence or other issues
+		// In production, you might want to handle this differently
+		return fmt.Errorf("failed to send email")
+	}
 
 	return nil
 }

@@ -17,7 +17,9 @@ func NewRouter(authHandler *auth.ValidationHandler, feedbackHandler *feedback.Ha
 	r.Use(middleware.Recoverer)
 
 	r.Post("/auth/login", authHandler.RequestLoginLink)
+
 	r.Get("/auth/verify", authHandler.VerifyLoginLink)
+	r.Get("/auth/email-login", authHandler.EmailLoginRedirect)
 
 	r.Group(func(r chi.Router) {
 		r.Use(AuthMiddleware)

@@ -1,0 +1,11 @@
+# Environment Variables
+.env
+
+# Build Artifacts
+rizon-server
+
+# Database
+rizon.db
+
+# OS Files
+.DS_Store

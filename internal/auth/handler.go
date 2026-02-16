@@ -65,3 +65,15 @@ func (h *ValidationHandler) VerifyLoginLink(w http.ResponseWriter, r *http.Reque
 		"user":  user,
 	})
 }
+
+// EmailLoginRedirect handles the HTTP link from email and redirects to the deep link
+func (h *ValidationHandler) EmailLoginRedirect(w http.ResponseWriter, r *http.Request) {
+	token := r.URL.Query().Get("token")
+	if token == "" {
+		http.Error(w, "Token is required", http.StatusBadRequest)
+		return
+	}
+
+	deepLink := "rizon://auth/verify?token=" + token
+	http.Redirect(w, r, deepLink, http.StatusFound)
+}
